@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Billing - HEOR</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-gray-100 font-sans flex h-screen overflow-hidden">
+
+    <aside class="w-72 bg-indigo-950 text-white flex flex-col z-20">
+        <div class="h-16 flex items-center px-6 border-b border-indigo-900 bg-indigo-950">
+            <h1 class="text-xl font-bold tracking-wider text-indigo-400">HEOR <span class="text-white">Financial</span></h1>
+        </div>
+        <div class="p-4 border-b border-indigo-900 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center font-bold text-white">
+                <i data-lucide="receipt" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <p class="text-sm font-medium">Cashier Desk</p>
+                <p class="text-xs text-indigo-400 font-bold tracking-wider uppercase">Pending Invoices</p>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto px-4 py-4 bg-indigo-900/30">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="text-xs font-bold text-indigo-300 uppercase tracking-wider">Awaiting Payment</h3>
+                <span id="queueCount" class="bg-indigo-700 text-indigo-100 text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
+            </div>
+            <div id="billingQueue" class="space-y-2">
+                <p class="text-xs text-indigo-600 italic">Checking for pending bills...</p>
+            </div>
+        </div>
+    </aside>
+
+    <main class="flex-1 overflow-y-auto bg-gray-50 p-8 flex flex-col items-center">
+        
+        <header class="w-full max-w-3xl mb-6 flex justify-between items-end">
+            <div>
+                <h2 class="text-2xl font-bold text-gray-800">Final Settlement & Checkout</h2>
+                <p class="text-sm text-gray-500">Auto-generated itemized invoices and payment processing.</p>
+            </div>
+        </header>
+
+        <div id="billingWorkspace" class="w-full max-w-3xl opacity-30 pointer-events-none transition-opacity duration-300">
+            
+            <div class="bg-white p-8 rounded-xl shadow-lg border border-gray-200">
+                <div class="flex justify-between border-b pb-6 mb-6">
+                    <div>
+                        <h1 class="text-3xl font-black text-indigo-900 tracking-tight">INVOICE</h1>
+                        <p class="text-sm text-gray-500 mt-1">Receipt No: <span id="invNumber" class="font-mono font-medium text-gray-800">INV-XXXX</span></p>
+                        <p class="text-sm text-gray-500">Date: <span id="invDate" class="font-medium text-gray-800">--</span></p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-sm text-gray-500 uppercase font-bold tracking-wider mb-1">Billed To:</p>
+                        <p id="invName" class="text-lg font-bold text-gray-900">Patient Name</p>
+                        <p class="text-sm text-gray-600">ID: <span id="invPatientId">--</span></p>
+                        <p class="text-sm text-gray-600">Ph: <span id="invPhone">--</span></p>
+                    </div>
+                </div>
+
+                <table class="w-full text-left mb-6">
+                    <thead class="text-xs text-gray-500 uppercase border-b border-gray-300">
+                        <tr>
+                            <th class="py-2 w-3/4">Description of Charges</th>
+                            <th class="py-2 text-right">Amount (INR)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="invoiceItems" class="divide-y divide-gray-100 text-sm">
+                        </tbody>
+                </table>
+
+                <div class="flex justify-end border-t border-gray-300 pt-4">
+                    <div class="w-1/2">
+                        <div class="flex justify-between py-1">
+                            <span class="text-gray-600 font-medium">Subtotal:</span>
+                            <span class="font-mono text-gray-800">₹ <span id="subTotal">0</span></span>
+                        </div>
+                        <div class="flex justify-between py-1">
+                            <span class="text-gray-600 font-medium">GST (18%):</span>
+                            <span class="font-mono text-gray-800">₹ <span id="taxAmount">0</span></span>
+                        </div>
+                        <div class="flex justify-between py-3 border-t border-gray-200 mt-2">
+                            <span class="text-lg font-black text-indigo-900 uppercase">Grand Total:</span>
+                            <span class="text-xl font-black font-mono text-indigo-900">₹ <span id="grandTotal">0</span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 flex justify-end gap-4">
+                    <button onclick="window.print()" class="px-6 py-3 rounded-lg text-gray-600 bg-gray-100 hover:bg-gray-200 font-bold flex items-center gap-2 transition">
+                        <i data-lucide="printer" class="w-4 h-4"></i> Print
+                    </button>
+                    <button onclick="processPayment()" class="px-8 py-3 rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 shadow-md font-bold flex items-center gap-2 transition transform hover:scale-105">
+                        <i data-lucide="credit-card" class="w-5 h-5"></i> Process Payment & Discharge
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        let currentVisitId = null; 
+        
+        // Tracking data to send back to backend for analytics
+        let activePayload = {
+            consult_cost: 0,
+            pharmacy_cost: 0,
+            bed_cost: 0,
+            bed_type: 'none',
+            bed_hours: 0
+        };
+
+        // --- 1. Fetch Billing Queue ---
+        async function fetchBillingQueue() {
+            try {
+                const response = await fetch('/api/get_billing_queue');
+                const result = await response.json();
+                
+                if(response.ok && result.status === 'success') {
+                    const queueContainer = document.getElementById('billingQueue');
+                    document.getElementById('queueCount').textContent = result.data.length;
+                    queueContainer.innerHTML = '';
+                    
+                    if (result.data.length === 0) {
+                        queueContainer.innerHTML = '<p class="text-xs text-indigo-400 italic">No pending bills.</p>';
+                        return;
+                    }
+
+                    result.data.forEach(visit => {
+                        const patientName = visit.patients ? visit.patients.full_name : "Unknown";
+                        // Highlight patients that are ready for discharge but currently holding a bed
+                        let badge = visit.status === 'admitted' ? '<span class="bg-red-500 text-white px-1.5 rounded text-[10px] ml-2">Inpatient</span>' : '';
+                        
+                        queueContainer.innerHTML += `
+                            <div onclick="generateInvoice('${visit.id}')" class="p-3 mb-2 rounded-lg bg-indigo-900/50 hover:bg-indigo-800 cursor-pointer border border-indigo-800 hover:border-indigo-400 transition group">
+                                <p class="text-sm font-bold text-indigo-50 group-hover:text-white flex items-center">${patientName} ${badge}</p>
+                                <p class="text-[10px] text-indigo-300 mt-1">ID: ${visit.patient_id}</p>
+                            </div>
+                        `;
+                    });
+                }
+            } catch (error) { console.error("Failed to load billing queue.", error); }
+        }
+
+        document.addEventListener('DOMContentLoaded', fetchBillingQueue);
+        setInterval(fetchBillingQueue, 15000); 
+
+        // --- 2. Generate Automated Invoice ---
+        async function generateInvoice(visitId) {
+            try {
+                // Fetch ALL invoice data directly from the backend (Automated timestamps & pharmacy bill)
+                const response = await fetch(`/api/get_invoice_data/${visitId}`);
+                const result = await response.json();
+
+                if(response.ok) {
+                    const visit = result.visit;
+                    const admin = result.admission;
+
+                    currentVisitId = visit.id;
+
+                    // Populate Headers
+                    document.getElementById('invNumber').textContent = `INV-${visit.id.substring(0,6).toUpperCase()}`;
+                    document.getElementById('invDate').textContent = new Date().toLocaleDateString();
+                    document.getElementById('invName').textContent = visit.patients.full_name;
+                    document.getElementById('invPatientId').textContent = visit.patient_id;
+                    document.getElementById('invPhone').textContent = visit.patients.phone || '--';
+
+                    const tbody = document.getElementById('invoiceItems');
+                    tbody.innerHTML = '';
+
+                    // 1. Consult Fee
+                    activePayload.consult_cost = visit.doctor_specialty_requested === 'general' ? 800 : 1500;
+                    let deptName = visit.doctor_specialty_requested ? visit.doctor_specialty_requested.toUpperCase() : 'GENERAL';
+                    
+                    tbody.innerHTML += `
+                        <tr>
+                            <td class="py-3 border-b border-gray-50"><span class="font-bold text-gray-800">Consultation Fee</span> <br><span class="text-xs text-gray-500">Dept: ${deptName}</span></td>
+                            <td class="py-3 border-b border-gray-50 text-right font-mono text-gray-700">${activePayload.consult_cost.toFixed(2)}</td>
+                        </tr>
+                    `;
+
+                    // 2. Pharmacy Fee (Read securely from database, automatically calculated by pharmacist)
+                    activePayload.pharmacy_cost = parseFloat(visit.pharmacy_bill) || 0;
+                    if (activePayload.pharmacy_cost > 0) {
+                        tbody.innerHTML += `
+                            <tr>
+                                <td class="py-3 border-b border-gray-50"><span class="font-bold text-gray-800">Pharmacy Charges</span> <br><span class="text-xs text-gray-500">Medicines dispensed at Pharmacy Desk</span></td>
+                                <td class="py-3 border-b border-gray-50 text-right font-mono text-gray-700">${activePayload.pharmacy_cost.toFixed(2)}</td>
+                            </tr>
+                        `;
+                    }
+
+                    // 3. Bed Charges (Automatically calculated by backend timestamps)
+                    activePayload.bed_cost = admin.calculated_cost || 0;
+                    activePayload.bed_hours = admin.hours || 0;
+                    activePayload.bed_type = admin.bed_type || 'none';
+                    
+                    if (activePayload.bed_cost > 0) {
+                        tbody.innerHTML += `
+                            <tr>
+                                <td class="py-3 border-b border-gray-50"><span class="font-bold text-gray-800">Inpatient Bed Charges (${admin.bed_type})</span> <br><span class="text-xs text-gray-500">Room ${admin.room_number} | Billed Time: ${admin.hours} Hours</span></td>
+                                <td class="py-3 border-b border-gray-50 text-right font-mono text-gray-700">${activePayload.bed_cost.toFixed(2)}</td>
+                            </tr>
+                        `;
+                    }
+
+                    // Calculate Totals
+                    let subTotal = activePayload.consult_cost + activePayload.pharmacy_cost + activePayload.bed_cost;
+                    let tax = subTotal * 0.18; 
+                    let grandTotal = subTotal + tax;
+
+                    document.getElementById('subTotal').textContent = subTotal.toFixed(2);
+                    document.getElementById('taxAmount').textContent = tax.toFixed(2);
+                    document.getElementById('grandTotal').textContent = grandTotal.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+                    document.getElementById('billingWorkspace').classList.remove('opacity-30', 'pointer-events-none');
+                } else {
+                    alert("Failed to load secure invoice data.");
+                }
+            } catch (e) { alert("Error connecting to server to generate invoice."); }
+        }
+
+        // --- 4. Process Payment ---
+        async function processPayment() {
+            if (!currentVisitId) return alert("No invoice selected.");
+
+            // Strip commas before parsing back to float
+            let grandTotalString = document.getElementById('grandTotal').textContent.replace(/,/g, '');
+            const totalBill = parseFloat(grandTotalString);
+
+            const payload = {
+                visit_id: currentVisitId,
+                total_amount: totalBill,
+                consult_cost: activePayload.consult_cost,
+                pharmacy_cost: activePayload.pharmacy_cost,
+                bed_type: activePayload.bed_type,
+                bed_hours: activePayload.bed_hours,
+                bed_cost: activePayload.bed_cost
+            };
+
+            try {
+                const response = await fetch('/api/process_payment', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if(response.ok) {
+                    alert(`Payment of ₹${totalBill.toLocaleString('en-IN')} received successfully!\nPatient journey is now complete and the bed has been freed.`);
+                    
+                    // Lock and clear workspace
+                    document.getElementById('billingWorkspace').classList.add('opacity-30', 'pointer-events-none');
+                    document.getElementById('invName').textContent = "Patient Name";
+                    document.getElementById('invoiceItems').innerHTML = '';
+                    currentVisitId = null;
+                    
+                    fetchBillingQueue(); // Refresh queue to remove patient
+                } else {
+                    alert("Failed to process payment.");
+                }
+            } catch (e) { alert("Error communicating with server."); }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Command Center - HEOR</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-gray-100 font-sans flex h-screen overflow-hidden">
+
+    <aside class="w-72 bg-slate-950 text-white flex flex-col z-20 shadow-2xl">
+        <div class="h-16 flex items-center px-6 border-b border-slate-800 bg-black">
+            <h1 class="text-xl font-bold tracking-wider text-purple-400">HEOR <span class="text-white">Admin</span></h1>
+        </div>
+        <div class="p-6 border-b border-slate-800 flex items-center gap-4">
+            <div class="w-12 h-12 rounded-full bg-purple-600 flex items-center justify-center font-bold text-white shadow-lg">
+                <i data-lucide="shield-check" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <p class="text-sm font-bold text-gray-200">Director Portal</p>
+                <p class="text-xs text-purple-400 tracking-wider uppercase mt-1">System Master</p>
+            </div>
+        </div>
+
+        <nav class="flex-1 px-4 py-6 space-y-3 bg-slate-900/50 overflow-y-auto">
+            <button onclick="switchTab('overview')" id="tabOverview" class="w-full flex items-center gap-3 px-4 py-3 rounded-lg bg-purple-600 text-white shadow transition">
+                <i data-lucide="line-chart" class="w-5 h-5"></i> Finance & Quality
+            </button>
+            <button onclick="switchTab('hr')" id="tabHR" class="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 transition">
+                <i data-lucide="users" class="w-5 h-5"></i> Human Resources
+            </button>
+            <button onclick="switchTab('beds')" id="tabBeds" class="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 transition">
+                <i data-lucide="bed" class="w-5 h-5"></i> Ward Pricing Config
+            </button>
+            <button onclick="switchTab('pharmacy')" id="tabPharmacy" class="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 transition">
+                <i data-lucide="pill" class="w-5 h-5"></i> Drug Pricing Config
+            </button>
+        </nav>
+    </aside>
+
+    <main class="flex-1 overflow-y-auto bg-slate-50 p-8 flex flex-col items-center">
+        
+        <header class="w-full max-w-6xl mb-8 flex justify-between items-end border-b border-gray-200 pb-4">
+            <div>
+                <h2 id="headerTitle" class="text-3xl font-black text-gray-800 tracking-tight">Executive Overview</h2>
+                <p id="headerSub" class="text-sm text-gray-500 mt-1">Real-time hospital metrics and financial configuration.</p>
+            </div>
+            <div class="bg-white px-4 py-2 rounded-lg shadow-sm border border-gray-200 flex items-center gap-2">
+                <span class="relative flex h-3 w-3">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-3 w-3 bg-purple-500"></span>
+                </span>
+                <span class="text-sm font-bold text-gray-700 uppercase tracking-wide">Live Master Sync</span>
+            </div>
+        </header>
+
+        <div id="viewOverview" class="w-full max-w-6xl space-y-6 block">
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm relative overflow-hidden">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Total Gross Revenue</p>
+                    <h3 class="text-3xl font-black text-gray-900">₹ <span id="statGross">0</span></h3>
+                    <p class="text-xs text-gray-500 mt-2 flex justify-between"><span>Consults: ₹<span id="statConsult">0</span></span> <span>Pharm: ₹<span id="statPharm">0</span></span> <span>Beds: ₹<span id="statBed">0</span></span></p>
+                </div>
+                <div class="bg-red-50 p-6 rounded-2xl border border-red-100 shadow-sm relative overflow-hidden">
+                    <p class="text-xs font-bold text-red-500 uppercase tracking-wider mb-2">Total Staff Payroll (Expenses)</p>
+                    <h3 class="text-3xl font-black text-red-700">- ₹ <span id="statPayroll">0</span></h3>
+                    <p class="text-xs text-red-400 mt-2">Monthly operational expenditure</p>
+                </div>
+                <div class="bg-emerald-50 p-6 rounded-2xl border border-emerald-200 shadow-md relative overflow-hidden">
+                    <p class="text-xs font-bold text-emerald-700 uppercase tracking-wider mb-2">Net Operating Profit</p>
+                    <h3 id="statNet" class="text-4xl font-black text-emerald-900">₹ 0</h3>
+                    <p class="text-xs text-emerald-600 mt-2">Gross Revenue minus Payroll Expenses</p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden mt-8">
+                <div class="p-6 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-bold text-gray-700 uppercase tracking-wide flex items-center gap-2"><i data-lucide="activity" class="w-4 h-4 text-purple-600"></i> Clinical Quality Assurance</h3>
+                        <p class="text-xs text-gray-500 mt-1">Tracking patients who required readmission due to failed primary treatments.</p>
+                    </div>
+                </div>
+                <table class="w-full text-left">
+                    <thead class="text-xs text-gray-500 uppercase bg-white border-b">
+                        <tr>
+                            <th class="px-6 py-4">Department / Doctor Team</th>
+                            <th class="px-6 py-4 text-center">Total Patients Treated</th>
+                            <th class="px-6 py-4 text-center text-red-600">Uncured / Reoccurrences</th>
+                            <th class="px-6 py-4 text-right">Failure Rate</th>
+                        </tr>
+                    </thead>
+                    <tbody id="qualityTableBody" class="divide-y divide-gray-100 text-sm">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="viewHR" class="w-full max-w-6xl space-y-6 hidden">
+            
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 mb-6">
+                <h3 class="text-sm font-bold text-gray-700 uppercase tracking-wide mb-4">Onboard New Staff Member</h3>
+                <form id="addStaffForm" class="flex items-end gap-4">
+                    <div class="flex-1">
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Full Name</label>
+                        <input type="text" id="staffName" required class="w-full border border-gray-300 rounded p-2 focus:ring-purple-500 outline-none">
+                    </div>
+                    <div class="w-48">
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Role</label>
+                        <select id="staffRole" class="w-full border border-gray-300 rounded p-2 bg-white outline-none">
+                            <option value="Doctor">Doctor</option>
+                            <option value="Pharmacist">Pharmacist</option>
+                            <option value="Nurse">Nurse</option>
+                            <option value="Admin/Staff">Admin/Staff</option>
+                        </select>
+                    </div>
+                    <div class="w-48">
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Department</label>
+                        <input type="text" id="staffDept" placeholder="e.g. Cardiology" required class="w-full border border-gray-300 rounded p-2 outline-none">
+                    </div>
+                    <div class="w-48">
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Monthly Salary (₹)</label>
+                        <input type="number" id="staffSalary" required class="w-full border border-gray-300 rounded p-2 outline-none">
+                    </div>
+                    <button type="submit" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-6 rounded shadow transition">
+                        Add Staff
+                    </button>
+                </form>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="p-6 border-b border-gray-100 bg-gray-50">
+                    <h3 class="text-sm font-bold text-gray-700 uppercase tracking-wide">Active Hospital Roster</h3>
+                </div>
+                <table class="w-full text-left">
+                    <thead class="text-xs text-gray-500 uppercase bg-white border-b">
+                        <tr>
+                            <th class="px-6 py-4">Employee Name</th>
+                            <th class="px-6 py-4">Title / Role</th>
+                            <th class="px-6 py-4">Department</th>
+                            <th class="px-6 py-4 text-right">Monthly Salary</th>
+                        </tr>
+                    </thead>
+                    <tbody id="staffTableBody" class="divide-y divide-gray-100 text-sm">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="viewBeds" class="w-full max-w-6xl space-y-6 hidden">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="p-6 border-b border-gray-100 bg-gray-50">
+                    <h3 class="text-sm font-bold text-gray-700 uppercase tracking-wide">Inpatient Ward Master List</h3>
+                    <p class="text-xs text-gray-500 mt-1">Changes made here take effect instantly at the Cashier Checkout.</p>
+                </div>
+                <table class="w-full text-left">
+                    <thead class="text-xs text-gray-500 uppercase bg-white border-b">
+                        <tr>
+                            <th class="px-6 py-4">Room Number</th>
+                            <th class="px-6 py-4">Ward Type</th>
+                            <th class="px-6 py-4">Current Status</th>
+                            <th class="px-6 py-4 w-48">Hourly Rate (₹)</th>
+                            <th class="px-6 py-4 text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bedTableBody" class="divide-y divide-gray-100 text-sm"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="viewPharmacy" class="w-full max-w-6xl space-y-6 hidden">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="p-6 border-b border-gray-100 bg-gray-50">
+                    <h3 class="text-sm font-bold text-gray-700 uppercase tracking-wide">Pharmacy Master Inventory</h3>
+                    <p class="text-xs text-gray-500 mt-1">Changes made here take effect instantly for all new prescriptions.</p>
+                </div>
+                <div class="max-h-[600px] overflow-y-auto">
+                    <table class="w-full text-left">
+                        <thead class="text-xs text-gray-500 uppercase bg-white border-b sticky top-0 z-10">
+                            <tr>
+                                <th class="px-6 py-4">Medicine Name</th>
+                                <th class="px-6 py-4">Pills in Stock</th>
+                                <th class="px-6 py-4 w-48">Price Per Pill (₹)</th>
+                                <th class="px-6 py-4 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pharmacyTableBody" class="divide-y divide-gray-100 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        // --- TAB SWITCHING ---
+        function switchTab(tab) {
+            const views = ['viewOverview', 'viewHR', 'viewBeds', 'viewPharmacy'];
+            const tabs = ['tabOverview', 'tabHR', 'tabBeds', 'tabPharmacy'];
+            
+            views.forEach(v => document.getElementById(v).classList.add('hidden'));
+            tabs.forEach(t => document.getElementById(t).className = "w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 transition");
+
+            if(tab === 'overview') {
+                document.getElementById('viewOverview').classList.remove('hidden');
+                document.getElementById('tabOverview').className = "w-full flex items-center gap-3 px-4 py-3 rounded-lg bg-purple-600 text-white shadow transition";
+                document.getElementById('headerTitle').textContent = "Executive Overview";
+                document.getElementById('headerSub').textContent = "Financial performance and clinical quality tracking.";
+                fetchComprehensiveData();
+            } else if (tab === 'hr') {
+                document.getElementById('viewHR').classList.remove('hidden');
+                document.getElementById('tabHR').className = "w-full flex items-center gap-3 px-4 py-3 rounded-lg bg-purple-600 text-white shadow transition";
+                document.getElementById('headerTitle').textContent = "Human Resources";
+                document.getElementById('headerSub').textContent = "Manage staff roster and system payroll.";
+                fetchComprehensiveData(); // Re-fetch to populate staff table
+            } else if (tab === 'beds') {
+                document.getElementById('viewBeds').classList.remove('hidden');
+                document.getElementById('tabBeds').className = "w-full flex items-center gap-3 px-4 py-3 rounded-lg bg-purple-600 text-white shadow transition";
+                document.getElementById('headerTitle').textContent = "Ward Configuration";
+                document.getElementById('headerSub').textContent = "Modify inpatient room pricing.";
+                fetchBeds();
+            } else {
+                document.getElementById('viewPharmacy').classList.remove('hidden');
+                document.getElementById('tabPharmacy').className = "w-full flex items-center gap-3 px-4 py-3 rounded-lg bg-purple-600 text-white shadow transition";
+                document.getElementById('headerTitle').textContent = "Drug Pricing Config";
+                document.getElementById('headerSub').textContent = "Modify pharmacy unit pricing.";
+                fetchPharmacy();
+            }
+        }
+
+        // --- 1. Fetch Comprehensive Data (Finance, Quality, HR) ---
+        async function fetchComprehensiveData() {
+            try {
+                const response = await fetch('/api/admin/comprehensive_data');
+                const result = await response.json();
+                
+                if(response.ok) {
+                    const data = result.data || result; // Handle wrapper
+                    const fin = data.finances;
+                    
+                    // Populate Finances
+                    document.getElementById('statGross').textContent = fin.gross.toLocaleString('en-IN', {minimumFractionDigits: 2});
+                    document.getElementById('statConsult').textContent = fin.consult.toLocaleString('en-IN');
+                    document.getElementById('statPharm').textContent = fin.pharmacy.toLocaleString('en-IN');
+                    document.getElementById('statBed').textContent = fin.bed.toLocaleString('en-IN');
+                    document.getElementById('statPayroll').textContent = fin.payroll.toLocaleString('en-IN', {minimumFractionDigits: 2});
+                    
+                    const netEl = document.getElementById('statNet');
+                    netEl.textContent = `₹ ${fin.net.toLocaleString('en-IN', {minimumFractionDigits: 2})}`;
+                    if (fin.net < 0) {
+                        netEl.className = "text-4xl font-black text-red-600"; // Operating at a loss!
+                    } else {
+                        netEl.className = "text-4xl font-black text-emerald-900";
+                    }
+
+                    // Populate Quality / Reoccurrence Table
+                    const qBody = document.getElementById('qualityTableBody');
+                    qBody.innerHTML = '';
+                    if (data.quality.length === 0) {
+                        qBody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-gray-500">No patient history recorded yet.</td></tr>';
+                    } else {
+                        data.quality.forEach(q => {
+                            let badgeColor = q.failure_rate > 20 ? 'bg-red-100 text-red-800' : (q.failure_rate > 0 ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800');
+                            qBody.innerHTML += `
+                                <tr class="hover:bg-gray-50 transition border-b border-gray-50">
+                                    <td class="px-6 py-4 font-bold text-gray-800">${q.department}</td>
+                                    <td class="px-6 py-4 text-center font-mono">${q.total_treated}</td>
+                                    <td class="px-6 py-4 text-center font-mono font-bold text-red-600">${q.reoccurrences}</td>
+                                    <td class="px-6 py-4 text-right"><span class="px-3 py-1 rounded-full font-bold text-xs ${badgeColor}">${q.failure_rate}%</span></td>
+                                </tr>
+                            `;
+                        });
+                    }
+
+                    // Populate HR / Staff Table
+                    const sBody = document.getElementById('staffTableBody');
+                    sBody.innerHTML = '';
+                    data.staff.forEach(s => {
+                        sBody.innerHTML += `
+                            <tr class="hover:bg-gray-50 transition border-b border-gray-50">
+                                <td class="px-6 py-4 font-bold text-gray-800">${s.full_name}</td>
+                                <td class="px-6 py-4 text-gray-600">${s.role}</td>
+                                <td class="px-6 py-4 text-purple-600 font-bold text-xs uppercase">${s.department}</td>
+                                <td class="px-6 py-4 text-right font-mono text-gray-500">₹ ${s.monthly_salary.toLocaleString('en-IN')}</td>
+                            </tr>
+                        `;
+                    });
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        // --- Add Staff Member ---
+        document.getElementById('addStaffForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                full_name: document.getElementById('staffName').value,
+                role: document.getElementById('staffRole').value,
+                department: document.getElementById('staffDept').value,
+                salary: document.getElementById('staffSalary').value
+            };
+
+            try {
+                const response = await fetch('/api/admin/add_staff', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if(response.ok) {
+                    document.getElementById('addStaffForm').reset();
+                    fetchComprehensiveData(); // Re-render tables and math!
+                } else { alert("Failed to add staff."); }
+            } catch (e) { alert("Server error."); }
+        });
+
+        // --- 2. Fetch & Update Beds ---
+        async function fetchBeds() {
+            try {
+                const response = await fetch('/api/get_ward_directory'); 
+                const result = await response.json();
+                if(response.ok) {
+                    const tbody = document.getElementById('bedTableBody');
+                    tbody.innerHTML = '';
+                    result.data.forEach(bed => {
+                        let statusColor = bed.status === 'available' ? 'text-green-600 bg-green-50' : 'text-red-600 bg-red-50';
+                        tbody.innerHTML += `
+                            <tr class="hover:bg-gray-50 transition">
+                                <td class="px-6 py-4 font-bold text-gray-900">${bed.room_number}</td>
+                                <td class="px-6 py-4 text-gray-600">${bed.bed_type}</td>
+                                <td class="px-6 py-4"><span class="px-2 py-1 rounded text-xs font-bold uppercase ${statusColor}">${bed.status}</span></td>
+                                <td class="px-6 py-4">
+                                    <div class="relative">
+                                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500 font-bold">₹</span>
+                                        <input type="number" id="bed_rate_${bed.id}" value="${bed.hourly_rate}" class="w-full pl-8 pr-3 py-2 border border-gray-300 rounded bg-white text-gray-900 font-bold outline-none focus:border-purple-500">
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 text-right">
+                                    <button onclick="updateBedRate('${bed.id}')" class="px-4 py-2 bg-slate-900 hover:bg-black text-white text-xs font-bold rounded shadow transition">Save Rate</button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        async function updateBedRate(id) {
+            const newRate = document.getElementById(`bed_rate_${id}`).value;
+            try {
+                const response = await fetch('/api/admin/update_bed_rate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: id, hourly_rate: newRate })
+                });
+                if(response.ok) alert("Bed rate updated securely across the system.");
+            } catch (e) { alert("Error connecting to server."); }
+        }
+
+        // --- 3. Fetch & Update Pharmacy ---
+        async function fetchPharmacy() {
+            try {
+                const response = await fetch('/api/get_inventory'); 
+                const result = await response.json();
+                if(response.ok) {
+                    const tbody = document.getElementById('pharmacyTableBody');
+                    tbody.innerHTML = '';
+                    result.data.forEach(med => {
+                        tbody.innerHTML += `
+                            <tr class="hover:bg-gray-50 transition border-b border-gray-50">
+                                <td class="px-6 py-4 font-bold text-gray-900">${med.med_name}</td>
+                                <td class="px-6 py-4 font-mono text-gray-600">${med.stock_count}</td>
+                                <td class="px-6 py-4">
+                                    <div class="relative">
+                                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500 font-bold">₹</span>
+                                        <input type="number" id="med_price_${med.id}" value="${med.unit_price}" class="w-full pl-8 pr-3 py-2 border border-gray-300 rounded bg-white text-gray-900 font-bold outline-none focus:border-purple-500">
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 text-right">
+                                    <button onclick="updateMedPrice('${med.id}')" class="px-4 py-2 bg-slate-900 hover:bg-black text-white text-xs font-bold rounded shadow transition">Save Price</button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        async function updateMedPrice(id) {
+            const newPrice = document.getElementById(`med_price_${id}`).value;
+            try {
+                const response = await fetch('/api/admin/update_med_price', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: id, unit_price: newPrice })
+                });
+                if(response.ok) alert("Drug price updated securely across the system.");
+            } catch (e) { alert("Error connecting to server."); }
+        }
+
+        // Init
+        document.addEventListener('DOMContentLoaded', fetchComprehensiveData);
+        
+    </script>
+</body>
+</html>

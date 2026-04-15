@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Intake & Triage</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen p-6">
+
+    <div class="max-w-3xl mx-auto bg-white rounded-xl shadow-md overflow-hidden">
+        <div class="bg-blue-600 p-4 text-white">
+            <h2 class="text-2xl font-bold">New Patient Intake & Slot Booking</h2>
+            <p class="text-blue-100 text-sm">Staff Portal - Secure Data Entry</p>
+        </div>
+
+        <form id="intakeForm" class="p-6 space-y-8">
+            
+            <section>
+                <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 mb-4">Section 1: Personal Details</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Full Name</label>
+                        <input type="text" id="fullName" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Phone Number</label>
+                        <input type="tel" id="phone" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Date of Birth</label>
+                        <input type="date" id="dob" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border">
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 mb-4">Section 2: Medical Context & Triage</h3>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">What has happened? (Describe symptoms)</label>
+                        <textarea id="symptoms" rows="3" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border" placeholder="Patient reports sharp pain in..."></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Assign Department/Specialty</label>
+                            <select id="department" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border">
+                                <option value="general">General Physician</option>
+                                <option value="cardiology">Cardiology</option>
+                                <option value="orthopedics">Orthopedics</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex space-x-6 mt-4">
+                        <label class="flex items-center">
+                            <input type="checkbox" id="isRevisit" class="rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
+                            <span class="ml-2 text-sm text-gray-700">Is this a Revisit?</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" id="isReoccurring" class="rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
+                            <span class="ml-2 text-sm text-gray-700">Is this a reoccurring problem?</span>
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded focus:outline-none focus:shadow-outline transition duration-150">
+                Generate Patient ID & Book Slot
+            </button>
+        </form>
+    </div>
+
+    <script>
+        document.getElementById('intakeForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const payload = {
+                fullName: document.getElementById('fullName').value,
+                phone: document.getElementById('phone').value,
+                dob: document.getElementById('dob').value,
+                symptoms: document.getElementById('symptoms').value,
+                department: document.getElementById('department').value,
+                isRevisit: document.getElementById('isRevisit').checked,
+                isReoccurring: document.getElementById('isReoccurring').checked
+            };
+
+            try {
+                const response = await fetch('/api/book_slot', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                
+                if(response.ok) {
+                    alert(`Success! Patient ID: ${result.patient_id}`);
+                    document.getElementById('intakeForm').reset();
+                } else {
+                    alert(`Error: ${result.message}`);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        });
+    </script>
+</body>
+</html>

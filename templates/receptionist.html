@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reception Desk - HEOR</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-gray-100 font-sans flex h-screen overflow-hidden relative">
+
+    <aside class="w-64 bg-teal-900 text-white flex flex-col z-20">
+        <div class="h-16 flex items-center px-6 border-b border-teal-800 bg-teal-950">
+            <h1 class="text-xl font-bold tracking-wider">HEOR <span class="text-teal-400">Reception</span></h1>
+        </div>
+        <nav class="flex-1 px-4 py-6 space-y-2">
+            <button onclick="switchTab('intake')" id="tabIntake" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg bg-teal-700 text-white shadow-sm transition">
+                <i data-lucide="clipboard-check" class="w-5 h-5"></i> Front Desk Intake
+            </button>
+            <button onclick="switchTab('admissions')" id="tabAdmissions" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-teal-200 hover:bg-teal-800 transition relative">
+                <i data-lucide="bed-single" class="w-5 h-5"></i> Bed Allocations
+                <span id="adminBadge" class="absolute right-3 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full hidden">0</span>
+            </button>
+        </nav>
+    </aside>
+
+    <main class="flex-1 overflow-y-auto bg-gray-50 p-8 flex flex-col">
+        <header class="mb-8 border-b pb-4 flex justify-between items-center shrink-0">
+            <div>
+                <h2 id="headerTitle" class="text-2xl font-semibold text-gray-800">Patient Intake & Registration</h2>
+                <p id="headerSub" class="text-gray-500 text-sm">Verify existing patients or register new arrivals.</p>
+            </div>
+            <div class="bg-white px-4 py-2 rounded-lg shadow-sm border border-gray-200 flex items-center gap-2">
+                <span class="relative flex h-3 w-3">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-3 w-3 bg-teal-500"></span>
+                </span>
+                <span class="text-sm font-medium text-gray-700">System Online</span>
+            </div>
+        </header>
+
+        <div id="viewIntake" class="flex gap-6 max-w-7xl mx-auto w-full block">
+            <div class="flex-1 space-y-6">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Step 1: Check Patient ID</label>
+                    <div class="flex gap-4">
+                        <input type="text" id="checkUuid" placeholder="Enter ID (e.g. PT-A8F3K9)..." class="flex-1 rounded-md border-gray-300 shadow-sm p-2 border bg-gray-50 uppercase">
+                        <button onclick="checkPatient()" class="bg-teal-600 hover:bg-teal-700 text-white font-medium py-2 px-6 rounded-md transition flex items-center gap-2">
+                            <i data-lucide="search" class="w-4 h-4"></i> Verify
+                        </button>
+                    </div>
+                    <p id="uuidStatus" class="text-sm mt-2 font-medium hidden"></p>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                    <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 mb-4">Step 2: Visit Details & Triage</h3>
+                    <form id="intakeForm" class="space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="col-span-1 md:col-span-2">
+                                <label class="block text-sm font-medium text-gray-700">Full Name</label>
+                                <input type="text" id="fullName" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Age</label>
+                                <input type="number" id="age" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+                            </div>
+                            <div class="col-span-1 md:col-span-2">
+                                <label class="block text-sm font-medium text-gray-700">Phone Number</label>
+                                <input type="tel" id="phone" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Date of Birth</label>
+                                <input type="date" id="dob" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+                            </div>
+                        </div>
+
+                        <div class="pt-4 border-t border-gray-100">
+                            <label class="block text-sm font-medium text-gray-700 mb-3">Patient Vitals</label>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                <div class="flex items-center border rounded-md px-2 focus-within:border-teal-500 bg-gray-50">
+                                    <input type="text" id="bp" placeholder="BP" class="w-full bg-transparent p-1 outline-none text-sm">
+                                </div>
+                                <div class="flex items-center border rounded-md px-2 focus-within:border-teal-500 bg-gray-50">
+                                    <input type="number" id="hr" placeholder="HR" class="w-full bg-transparent p-1 outline-none text-sm">
+                                </div>
+                                <div class="flex items-center border rounded-md px-2 focus-within:border-teal-500 bg-gray-50">
+                                    <input type="number" id="temp" placeholder="Temp" step="0.1" class="w-full bg-transparent p-1 outline-none text-sm">
+                                </div>
+                                <div class="flex items-center border rounded-md px-2 focus-within:border-teal-500 bg-gray-50">
+                                    <input type="number" id="spo2" placeholder="SpO2" class="w-full bg-transparent p-1 outline-none text-sm">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-4 border-t border-gray-100">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Reason for Visit (Chief Complaint)</label>
+                            <textarea id="symptoms" rows="2" required class="block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:border-teal-500 focus:ring-teal-500" placeholder="e.g., Stomach pain..."></textarea>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Visit Classification</label>
+                                <select id="visitType" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border bg-white">
+                                    <option value="new">New Problem (First time)</option>
+                                    <option value="routine">Existing Routine</option>
+                                    <option value="recurrence">Recurrence</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Department Routing</label>
+                                <select id="department" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border bg-white">
+                                    <option value="general">General Medicine</option>
+                                    <option value="cardiology">Cardiology</option>
+                                    <option value="orthopedics">Orthopedics</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full bg-teal-800 hover:bg-teal-900 text-white font-bold py-3 px-4 rounded transition shadow-md">
+                            Generate Patient ID & Send to Doctor
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="w-96 bg-white rounded-xl shadow-sm border border-gray-200 flex flex-col h-[calc(100vh-12rem)]">
+                <div class="p-4 border-b border-gray-200 bg-gray-50 flex justify-between items-center shrink-0">
+                    <h3 class="font-semibold text-gray-800 flex items-center gap-2"><i data-lucide="clock" class="w-4 h-4 text-teal-600"></i> Waiting Room</h3>
+                    <span id="waitingCount" class="bg-teal-100 text-teal-800 text-xs font-bold px-2 py-1 rounded-full">0 Waiting</span>
+                </div>
+                <div id="waitingRoomQueue" class="flex-1 overflow-y-auto p-2 space-y-2 bg-gray-50"></div>
+            </div>
+        </div>
+
+        <div id="viewAdmissions" class="hidden flex gap-6 max-w-7xl mx-auto w-full h-[calc(100vh-12rem)]">
+            
+            <div class="w-80 bg-white rounded-xl shadow-sm border border-gray-200 flex flex-col">
+                <div class="p-4 border-b border-gray-200 bg-gray-50 shrink-0">
+                    <h3 class="font-semibold text-gray-800 flex items-center gap-2"><i data-lucide="map" class="w-4 h-4 text-teal-600"></i> Live Ward Directory</h3>
+                </div>
+                <div id="wardDirectory" class="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50">
+                    </div>
+            </div>
+
+            <div class="w-80 bg-white rounded-xl shadow-sm border border-gray-200 flex flex-col">
+                <div class="p-4 border-b border-gray-200 bg-gray-50 flex justify-between items-center shrink-0">
+                    <h3 class="font-semibold text-gray-800 flex items-center gap-2"><i data-lucide="clipboard-plus" class="w-4 h-4 text-red-600"></i> Pending Admits</h3>
+                    <span id="adminCountList" class="bg-red-100 text-red-800 text-xs font-bold px-2 py-1 rounded-full">0</span>
+                </div>
+                <div id="admissionQueue" class="flex-1 overflow-y-auto p-2 space-y-2 bg-gray-50">
+                    <p class="text-xs text-gray-400 text-center mt-4">Loading...</p>
+                </div>
+            </div>
+
+            <div id="admissionWorkspace" class="flex-1 bg-white p-8 rounded-xl shadow-sm border border-gray-200 opacity-30 pointer-events-none transition-opacity">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6 border-b pb-4">Assign Room & Admit</h2>
+                
+                <div class="bg-teal-50 p-4 rounded-lg border border-teal-100 mb-6">
+                    <p class="text-xs font-bold text-teal-800 uppercase mb-1">Patient Selected</p>
+                    <p id="admPatientName" class="text-xl font-bold text-teal-900">--</p>
+                    <p class="text-sm text-teal-700">Patient ID: <span id="admPatientId" class="font-mono">--</span></p>
+                    <p class="text-sm text-teal-700">Referred by: <span id="admDept" class="uppercase">--</span></p>
+                </div>
+
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Assign Physical Bed / Room</label>
+                <p class="text-xs text-gray-500 mb-4">Only vacant rooms are available in this list.</p>
+                
+                <select id="bedSelector" class="w-full mb-8 border border-teal-300 rounded-lg p-4 text-gray-800 font-bold focus:outline-none focus:ring-2 focus:ring-teal-500 bg-white shadow-sm">
+                    <option value="" disabled selected>Select an available room...</option>
+                    </select>
+
+                <button onclick="admitPatient()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-4 px-4 rounded-lg shadow transition flex justify-center items-center gap-2">
+                    <i data-lucide="calendar-clock" class="w-5 h-5"></i> Admit Patient & Start Billing Clock
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <div id="triageModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white p-6 rounded-xl max-w-md w-full shadow-2xl">
+            <h3 class="text-xl font-bold text-teal-900 mb-2 border-b pb-2 flex items-center gap-2"><i data-lucide="sparkles" class="w-5 h-5"></i> AI Triage Assessment</h3>
+            <p class="text-sm font-bold text-gray-700 mt-4 mb-1">Patient ID Generated:</p>
+            <p id="modalPatientId" class="text-2xl font-black tracking-widest text-teal-600 bg-teal-50 inline-block px-3 py-1 rounded border border-teal-200 mb-4"></p>
+            <p class="text-sm font-bold text-gray-700 mb-1">AI Clinical Summary:</p>
+            <p id="modalAiSummary" class="text-gray-600 text-sm italic mb-6"></p>
+            <button onclick="closeModal()" class="w-full bg-gray-800 text-white py-2 rounded font-medium hover:bg-gray-700 transition">Close & Return to Dashboard</button>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        let activePatientId = null; 
+        let currentAdminVisitId = null; 
+        let currentAdminPatientId = null; 
+        let allBedsData = []; // Cache to store beds
+
+        // --- TAB SWITCHING ---
+        function switchTab(tab) {
+            const vIntake = document.getElementById('viewIntake');
+            const vAdmin = document.getElementById('viewAdmissions');
+            const tIntake = document.getElementById('tabIntake');
+            const tAdmin = document.getElementById('tabAdmissions');
+
+            if(tab === 'intake') {
+                vIntake.classList.remove('hidden'); vAdmin.classList.add('hidden');
+                tIntake.className = "w-full flex items-center gap-3 px-3 py-2 rounded-lg bg-teal-700 text-white shadow-sm transition";
+                tAdmin.className = "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-teal-200 hover:bg-teal-800 transition relative";
+                document.getElementById('headerTitle').textContent = "Patient Intake & Registration";
+                document.getElementById('headerSub').textContent = "Verify existing patients or register new arrivals.";
+            } else {
+                vIntake.classList.add('hidden'); vAdmin.classList.remove('hidden');
+                tAdmin.className = "w-full flex items-center gap-3 px-3 py-2 rounded-lg bg-teal-700 text-white shadow-sm transition relative";
+                tIntake.className = "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-teal-200 hover:bg-teal-800 transition";
+                document.getElementById('headerTitle').textContent = "Inpatient Ward Allocation";
+                document.getElementById('headerSub').textContent = "Assign specific physical rooms to admitted patients.";
+                
+                fetchWardDirectory(); // Load beds when opening tab
+            }
+        }
+
+        // --- FETCH WAITING ROOM QUEUE ---
+        async function fetchQueue() {
+            try {
+                const response = await fetch('/api/get_queue');
+                const result = await response.json();
+                if(response.ok) {
+                    const queueContainer = document.getElementById('waitingRoomQueue');
+                    document.getElementById('waitingCount').textContent = `${result.data.length} Waiting`;
+                    queueContainer.innerHTML = '';
+                    if (result.data.length === 0) return;
+                    
+                    result.data.forEach(visit => {
+                        const timeStr = new Date(visit.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                        const patientName = visit.patients ? visit.patients.full_name : "Unknown";
+                        queueContainer.innerHTML += `
+                            <div class="p-3 border rounded-lg bg-white shadow-sm">
+                                <div class="flex justify-between items-start">
+                                    <p class="font-bold text-gray-900">${patientName}</p>
+                                    <span class="text-xs text-gray-400 font-medium">${timeStr}</span>
+                                </div>
+                                <p class="text-xs text-gray-500 mt-1">Dept: ${visit.doctor_specialty_requested}</p>
+                            </div>`;
+                    });
+                }
+            } catch (error) { console.error(error); }
+        }
+
+        // --- FETCH ADMISSION QUEUE ---
+        async function fetchAdmissionQueue() {
+            try {
+                const response = await fetch('/api/get_admission_queue');
+                const result = await response.json();
+                if(response.ok) {
+                    const count = result.data.length;
+                    const queueContainer = document.getElementById('admissionQueue');
+                    const badge = document.getElementById('adminBadge');
+                    
+                    document.getElementById('adminCountList').textContent = count;
+                    if(count > 0) { badge.classList.remove('hidden'); badge.textContent = count; } 
+                    else { badge.classList.add('hidden'); }
+
+                    queueContainer.innerHTML = '';
+                    if (count === 0) {
+                        queueContainer.innerHTML = '<p class="text-sm text-gray-400 text-center mt-4">No pending admissions.</p>';
+                        return;
+                    }
+                    
+                    result.data.forEach(visit => {
+                        const patientName = visit.patients ? visit.patients.full_name : "Unknown";
+                        queueContainer.innerHTML += `
+                            <div onclick="loadAdmission('${visit.id}', '${visit.patient_id}', '${patientName}', '${visit.doctor_specialty_requested}')" class="p-3 border border-red-200 rounded-lg bg-red-50 hover:bg-red-100 cursor-pointer shadow-sm transition">
+                                <div class="flex justify-between items-start">
+                                    <p class="font-bold text-red-900">${patientName}</p>
+                                </div>
+                                <p class="text-[10px] text-red-500 mt-1 font-mono">ID: ${visit.patient_id}</p>
+                                <p class="text-[10px] text-red-700 mt-1">Ref by: ${visit.doctor_specialty_requested}</p>
+                            </div>`;
+                    });
+                }
+            } catch (error) { console.error(error); }
+        }
+
+        // --- FETCH WARD DIRECTORY (PHYSICAL BEDS) ---
+        async function fetchWardDirectory() {
+            try {
+                const response = await fetch('/api/get_ward_directory');
+                const result = await response.json();
+                
+                if(response.ok) {
+                    allBedsData = result.data;
+                    const directoryContainer = document.getElementById('wardDirectory');
+                    const selector = document.getElementById('bedSelector');
+                    
+                    directoryContainer.innerHTML = '';
+                    // Reset dropdown, keep default placeholder
+                    selector.innerHTML = '<option value="" disabled selected>Select an available room...</option>';
+
+                    allBedsData.forEach(bed => {
+                        // 1. Build the Directory Cards
+                        if (bed.status === 'occupied') {
+                            const pName = bed.patient ? bed.patient.full_name : "Occupied";
+                            directoryContainer.innerHTML += `
+                                <div class="p-3 border-l-4 border-l-red-500 bg-white rounded shadow-sm">
+                                    <div class="flex justify-between">
+                                        <p class="font-bold text-gray-800">${bed.room_number}</p>
+                                        <span class="text-[10px] uppercase font-bold text-red-600 bg-red-100 px-2 rounded">Occupied</span>
+                                    </div>
+                                    <p class="text-xs text-gray-500 mt-1">Type: ${bed.bed_type}</p>
+                                    <p class="text-sm font-bold text-red-900 mt-2 bg-red-50 p-1 rounded"><i data-lucide="user" class="w-3 h-3 inline"></i> ${pName}</p>
+                                </div>`;
+                        } else {
+                            directoryContainer.innerHTML += `
+                                <div class="p-3 border-l-4 border-l-green-500 bg-white rounded shadow-sm opacity-70">
+                                    <div class="flex justify-between">
+                                        <p class="font-bold text-gray-800">${bed.room_number}</p>
+                                        <span class="text-[10px] uppercase font-bold text-green-600 bg-green-100 px-2 rounded">Vacant</span>
+                                    </div>
+                                    <p class="text-xs text-gray-500 mt-1">Type: ${bed.bed_type}</p>
+                                </div>`;
+                                
+                            // 2. Populate the Dropdown ONLY with Available Beds
+                            selector.innerHTML += `
+                                <option value="${bed.id}">Room ${bed.room_number} - ${bed.bed_type} (₹${bed.hourly_rate}/hr)</option>
+                            `;
+                        }
+                    });
+                    lucide.createIcons();
+                }
+            } catch (error) { console.error("Failed to load inventory."); }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => { fetchQueue(); fetchAdmissionQueue(); });
+        setInterval(() => { fetchQueue(); fetchAdmissionQueue(); fetchWardDirectory(); }, 15000);
+
+        function closeModal() { document.getElementById('triageModal').classList.add('hidden'); }
+
+        // --- INTAKE: EXISTING PATIENT LOOKUP ---
+        async function checkPatient() {
+            const uuidInput = document.getElementById('checkUuid').value.trim().toUpperCase();
+            const statusText = document.getElementById('uuidStatus');
+            statusText.classList.remove('hidden');
+
+            if(!uuidInput) {
+                statusText.textContent = "Please enter an ID.";
+                statusText.className = "text-sm mt-2 font-medium text-red-600 block";
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/get_patient/${uuidInput}`);
+                const result = await response.json();
+
+                if(response.ok) {
+                    statusText.textContent = `✓ Patient Found: ${result.data.full_name}.`;
+                    statusText.className = "text-sm mt-2 font-medium text-green-600 block bg-green-50 p-2 rounded";
+                    activePatientId = result.data.id; 
+                    
+                    document.getElementById('fullName').value = result.data.full_name;
+                    document.getElementById('age').value = result.data.age || '';
+                    document.getElementById('phone').value = result.data.phone;
+                    document.getElementById('dob').value = result.data.dob;
+                } else {
+                    statusText.textContent = "✗ ID Not Found. Register as new.";
+                    statusText.className = "text-sm mt-2 font-medium text-red-600 block bg-red-50 p-2 rounded";
+                    activePatientId = null;
+                }
+            } catch (e) { statusText.textContent = "Error."; }
+        }
+
+        // --- INTAKE: SUBMIT FORM ---
+        document.getElementById('intakeForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.submitter;
+            btn.innerHTML = 'Analyzing...';
+            btn.disabled = true;
+            
+            const visitClassification = document.getElementById('visitType').value;
+            const payload = {
+                patient_id: activePatientId,
+                fullName: document.getElementById('fullName').value,
+                age: document.getElementById('age').value,
+                phone: document.getElementById('phone').value,
+                dob: document.getElementById('dob').value,
+                symptoms: document.getElementById('symptoms').value,
+                department: document.getElementById('department').value,
+                isRevisit: visitClassification === 'routine' || visitClassification === 'recurrence',
+                isReoccurring: visitClassification === 'recurrence',
+                bloodPressure: document.getElementById('bp').value,
+                heartRate: document.getElementById('hr').value,
+                temperature: document.getElementById('temp').value,
+                spo2: document.getElementById('spo2').value
+            };
+
+            try {
+                const response = await fetch('/api/book_slot', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                
+                if(response.ok) {
+                    document.getElementById('intakeForm').reset();
+                    document.getElementById('checkUuid').value = '';
+                    document.getElementById('uuidStatus').classList.add('hidden');
+                    activePatientId = null; 
+                    fetchQueue(); 
+                    
+                    document.getElementById('modalPatientId').textContent = result.patient_id;
+                    document.getElementById('modalAiSummary').textContent = result.ai_triage || "Summary not provided by AI.";
+                    document.getElementById('triageModal').classList.remove('hidden');
+                } else { alert(`Error: ${result.message}`); }
+            } catch (error) { alert('Error.'); } 
+            finally { btn.innerHTML = 'Generate Patient ID & Send to Doctor'; btn.disabled = false; }
+        });
+
+        // --- ADMISSIONS: LOAD WORKSPACE ---
+        function loadAdmission(visitId, patientId, patientName, dept) {
+            currentAdminVisitId = visitId;
+            currentAdminPatientId = patientId;
+
+            document.getElementById('admPatientName').textContent = patientName;
+            document.getElementById('admPatientId').textContent = patientId;
+            document.getElementById('admDept').textContent = dept || "General";
+
+            document.getElementById('admissionWorkspace').classList.remove('opacity-30', 'pointer-events-none');
+        }
+
+        // --- ADMISSIONS: SUBMIT TO START CLOCK ---
+        async function admitPatient() {
+            if(!currentAdminVisitId) return alert("Select a patient.");
+
+            const bedId = document.getElementById('bedSelector').value;
+            if(!bedId) return alert("Please select an available physical room.");
+
+            const payload = {
+                visit_id: currentAdminVisitId,
+                patient_id: currentAdminPatientId,
+                bed_id: bedId // Send specific bed_id
+            };
+
+            try {
+                const response = await fetch('/api/admit_patient', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if(response.ok) {
+                    alert("Patient Admitted. Billing Clock Started.");
+                    document.getElementById('admissionWorkspace').classList.add('opacity-30', 'pointer-events-none');
+                    currentAdminVisitId = null;
+                    
+                    fetchAdmissionQueue(); 
+                    fetchWardDirectory();
+                } else { alert("Failed to admit."); }
+            } catch(e) { alert("Error"); }
+        }
+
+    </script>
+</body>
+</html>

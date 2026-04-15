@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pharmacy - HEOR</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-gray-100 font-sans flex h-screen overflow-hidden">
+
+    <aside class="w-72 bg-emerald-950 text-white flex flex-col z-20">
+        <div class="h-16 flex items-center px-6 border-b border-emerald-900 bg-emerald-950">
+            <h1 class="text-xl font-bold tracking-wider text-emerald-400">HEOR <span class="text-white">Pharmacy</span></h1>
+        </div>
+        <div class="p-4 border-b border-emerald-900 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-emerald-600 flex items-center justify-center font-bold text-white"><i data-lucide="pill" class="w-5 h-5"></i></div>
+            <div>
+                <p class="text-sm font-medium">In-Patient Dispensary</p>
+                <p class="text-xs text-emerald-400 font-bold tracking-wider uppercase" id="timeDisplay">--:--</p>
+            </div>
+        </div>
+
+        <nav class="flex-1 px-4 py-6 space-y-2 bg-emerald-900/30 overflow-y-auto">
+            <button onclick="switchTab('active')" id="tabActive" class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-emerald-700 text-white shadow-sm transition">
+                <span class="flex items-center gap-3"><i data-lucide="clipboard-list" class="w-4 h-4"></i> Pending Orders</span>
+                <span id="queueCount" class="bg-emerald-900 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
+            </button>
+            <button onclick="switchTab('inventory')" id="tabInventory" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-emerald-200 hover:bg-emerald-800 transition">
+                <span class="flex items-center gap-3"><i data-lucide="boxes" class="w-4 h-4"></i> Live Inventory</span>
+            </button>
+            <button onclick="switchTab('analytics')" id="tabAnalytics" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-emerald-200 hover:bg-emerald-800 transition">
+                <span class="flex items-center gap-3"><i data-lucide="bar-chart-3" class="w-4 h-4"></i> Analytics & History</span>
+            </button>
+
+            <div id="pharmacyQueue" class="mt-6 space-y-2 border-t border-emerald-800 pt-4"></div>
+        </nav>
+    </aside>
+
+    <main class="flex-1 overflow-y-auto bg-gray-50 p-8 flex flex-col items-center">
+        
+        <header class="w-full max-w-5xl mb-6 flex justify-between items-end border-b pb-4">
+            <div>
+                <h2 id="headerTitle" class="text-2xl font-bold text-gray-800">Dispensing Desk</h2>
+                <p id="headerSub" class="text-sm text-gray-500">Edit quantities and fulfill prescriptions.</p>
+            </div>
+        </header>
+
+        <div id="viewActive" class="w-full max-w-5xl opacity-30 pointer-events-none transition-opacity duration-300 space-y-6 block">
+            <div class="bg-white border border-emerald-200 p-6 rounded-xl flex justify-between items-center shadow-sm">
+                <div>
+                    <p class="text-xs font-bold text-emerald-600 uppercase mb-1">Patient Profile</p>
+                    <h2 id="displayFullName" class="text-2xl font-bold text-gray-900">Select a Prescription</h2>
+                    <p class="text-gray-500 text-sm mt-1">Age: <span id="displayAge">--</span> | ID: <span id="displayId" class="font-mono text-gray-800">--</span></p>
+                </div>
+                <div class="text-right">
+                    <p class="text-xs font-bold text-gray-400 uppercase">Estimated Pharmacy Bill</p>
+                    <p class="text-3xl font-black text-emerald-600">₹ <span id="liveTotalBill">0</span></p>
+                </div>
+            </div>
+
+            <div class="bg-white p-0 rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="p-5 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
+                    <h3 class="text-sm font-bold text-gray-700 uppercase tracking-wide flex items-center gap-2"><i data-lucide="clipboard-list" class="w-4 h-4 text-emerald-600"></i> Authorized Medication List</h3>
+                    <p class="text-xs text-gray-500 italic">Edit days below. Bill and inventory update automatically.</p>
+                </div>
+                <table class="w-full text-sm text-left">
+                    <thead class="text-xs text-gray-500 uppercase bg-gray-50 border-b">
+                        <tr>
+                            <th class="px-6 py-4 w-1/3">Medication Requested</th>
+                            <th class="px-6 py-4">Days (Editable)</th>
+                            <th class="px-6 py-4">Unit Price</th>
+                            <th class="px-6 py-4 text-right">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rxBody" class="divide-y divide-gray-100"></tbody>
+                </table>
+                <div class="p-6 bg-gray-50 flex justify-end border-t">
+                    <button onclick="dispenseMeds()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-3 rounded-lg shadow-md text-sm font-bold flex items-center gap-2 transition transform hover:scale-105">
+                        <i data-lucide="package-check" class="w-5 h-5"></i> Confirm & Generate Bill
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="viewInventory" class="w-full max-w-5xl space-y-6 hidden">
+            <div class="bg-white p-0 rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="p-5 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
+                    <h3 class="text-sm font-bold text-gray-700 uppercase tracking-wide">Pharmacy Stockroom</h3>
+                </div>
+                <table class="w-full text-sm text-left">
+                    <thead class="text-xs text-gray-500 uppercase bg-white border-b sticky top-0">
+                        <tr>
+                            <th class="px-6 py-3">Medicine Name</th>
+                            <th class="px-6 py-3 text-right">Current Stock (Pills)</th>
+                            <th class="px-6 py-3">Price / Pill</th>
+                            <th class="px-6 py-3 text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventoryTableBody" class="divide-y divide-gray-100">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="viewAnalytics" class="w-full max-w-5xl space-y-6 hidden">
+            <div class="grid grid-cols-3 gap-4 mb-6">
+                <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
+                    <div class="p-3 bg-emerald-100 rounded-full text-emerald-600"><i data-lucide="package" class="w-6 h-6"></i></div>
+                    <div>
+                        <p class="text-xs text-gray-500 font-bold uppercase">Orders Dispensed</p>
+                        <p id="statTotalOrders" class="text-2xl font-black text-gray-900">0</p>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
+                    <div class="p-3 bg-indigo-100 rounded-full text-indigo-600"><i data-lucide="indian-rupee" class="w-6 h-6"></i></div>
+                    <div>
+                        <p class="text-xs text-gray-500 font-bold uppercase">Total Revenue</p>
+                        <p class="text-2xl font-black text-gray-900">₹ <span id="statRevenue">0</span></p>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-xl border border-red-200 shadow-sm flex items-center gap-4 bg-red-50">
+                    <div class="p-3 bg-red-200 rounded-full text-red-700"><i data-lucide="alert-triangle" class="w-6 h-6"></i></div>
+                    <div>
+                        <p class="text-xs text-red-700 font-bold uppercase">Low Stock Alerts</p>
+                        <p id="statLowStock" class="text-2xl font-black text-red-900">0 Items</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-0 rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="p-5 border-b border-gray-100 bg-gray-50">
+                    <h3 class="text-sm font-bold text-gray-700 uppercase tracking-wide">Historical Dispense Log</h3>
+                </div>
+                <div class="max-h-96 overflow-y-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="text-xs text-gray-500 uppercase bg-white border-b sticky top-0">
+                            <tr>
+                                <th class="px-6 py-3">Date</th>
+                                <th class="px-6 py-3">Patient</th>
+                                <th class="px-6 py-3">Drugs Dispensed</th>
+                                <th class="px-6 py-3 text-right">Billed Amt</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody" class="divide-y divide-gray-100">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        lucide.createIcons();
+        setInterval(() => { document.getElementById('timeDisplay').textContent = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}); }, 1000);
+
+        let currentVisitId = null; 
+        let currentPrescriptions = []; // Deep copy of the prescriptions we are editing
+        let queueDataCache = {};   
+        let liveInventory = [];
+
+        // --- TAB SWITCHING ---
+        function switchTab(tab) {
+            const vActive = document.getElementById('viewActive');
+            const vInv = document.getElementById('viewInventory');
+            const vAnalyt = document.getElementById('viewAnalytics');
+            
+            const tActive = document.getElementById('tabActive');
+            const tInv = document.getElementById('tabInventory');
+            const tAnalyt = document.getElementById('tabAnalytics');
+
+            [tActive, tInv, tAnalyt].forEach(t => t.className = "w-full flex items-center justify-between px-3 py-2 rounded-lg text-emerald-200 hover:bg-emerald-800 transition");
+            [vActive, vInv, vAnalyt].forEach(v => v.classList.add('hidden'));
+
+            if(tab === 'active') {
+                vActive.classList.remove('hidden');
+                tActive.className = "w-full flex items-center justify-between px-3 py-2 rounded-lg bg-emerald-700 text-white shadow-sm transition";
+                document.getElementById('headerTitle').textContent = "Dispensing Desk";
+                document.getElementById('headerSub').textContent = "Edit quantities and fulfill prescriptions.";
+            } else if (tab === 'inventory') {
+                vInv.classList.remove('hidden');
+                tInv.className = "w-full flex items-center justify-between px-3 py-2 rounded-lg bg-emerald-700 text-white shadow-sm transition";
+                document.getElementById('headerTitle').textContent = "Inventory Management";
+                document.getElementById('headerSub').textContent = "Track live stock levels and edit supplies.";
+                fetchInventory(); 
+            } else {
+                vAnalyt.classList.remove('hidden');
+                tAnalyt.className = "w-full flex items-center justify-between px-3 py-2 rounded-lg bg-emerald-700 text-white shadow-sm transition";
+                document.getElementById('headerTitle').textContent = "Pharmacy Analytics";
+                document.getElementById('headerSub').textContent = "Historical data and revenue tracking.";
+                fetchHistoryAndAnalytics(); 
+            }
+        }
+
+        // --- FETCH INVENTORY & EDIT STOCK ---
+        async function fetchInventory() {
+            try {
+                const response = await fetch('/api/get_inventory');
+                const result = await response.json();
+                if(response.ok) {
+                    liveInventory = result.data;
+                    const tbody = document.getElementById('inventoryTableBody');
+                    if(tbody) {
+                        tbody.innerHTML = '';
+                        let lowStockCount = 0;
+
+                        liveInventory.forEach(item => {
+                            if (item.stock_count < 50) lowStockCount++;
+                            const statusColor = item.stock_count < 50 ? 'text-red-600 font-bold' : 'text-gray-800 font-mono';
+
+                            tbody.innerHTML += `
+                                <tr class="hover:bg-gray-50 border-b border-gray-50 transition">
+                                    <td class="px-6 py-4 font-bold text-gray-800">${item.med_name}</td>
+                                    <td class="px-6 py-4 text-right ${statusColor}">${item.stock_count}</td>
+                                    <td class="px-6 py-4 text-gray-500">₹ ${item.unit_price} <span class="text-[10px]">/ pill</span></td>
+                                    <td class="px-6 py-4 text-right">
+                                        <button onclick="editStock('${item.id}', '${item.med_name}', ${item.stock_count})" class="bg-emerald-50 text-emerald-700 px-3 py-1 rounded text-xs font-bold hover:bg-emerald-100 transition border border-emerald-200">Edit Stock</button>
+                                    </td>
+                                </tr>
+                            `;
+                        });
+                        if(document.getElementById('statLowStock')) document.getElementById('statLowStock').textContent = `${lowStockCount} Items`;
+                    }
+                }
+            } catch (error) { console.error("Failed to load inventory."); }
+        }
+
+        async function editStock(id, name, current) {
+            const newCount = prompt(`Enter total new pill count for ${name}:`, current);
+            if (newCount === null || newCount === "" || isNaN(newCount)) return;
+
+            try {
+                const response = await fetch('/api/update_inventory', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: id, stock_count: newCount })
+                });
+
+                if(response.ok) {
+                    fetchInventory(); // Reload table
+                } else {
+                    alert("Failed to update stock.");
+                }
+            } catch(e) { alert("Error connecting to server."); }
+        }
+
+        // --- FETCH QUEUE ---
+        async function fetchPharmacyQueue() {
+            await fetchInventory(); // Keep inventory fresh
+            try {
+                const response = await fetch('/api/get_pharmacy_queue');
+                const result = await response.json();
+                
+                if(response.ok) {
+                    const queueContainer = document.getElementById('pharmacyQueue');
+                    document.getElementById('queueCount').textContent = result.data.length;
+                    queueContainer.innerHTML = '';
+                    queueDataCache = {}; 
+                    
+                    if (result.data.length === 0) {
+                        queueContainer.innerHTML = '<p class="text-xs text-emerald-600 italic px-2">No pending prescriptions.</p>';
+                        return;
+                    }
+
+                    result.data.forEach(visit => {
+                        queueDataCache[visit.id] = visit; 
+                        const patientName = visit.patients ? visit.patients.full_name : "Unknown";
+                        
+                        queueContainer.innerHTML += `
+                            <div onclick="loadPrescription('${visit.id}')" class="p-2 mb-2 rounded-lg hover:bg-emerald-800 cursor-pointer border border-transparent hover:border-emerald-500 transition group">
+                                <p class="text-sm font-medium text-emerald-50 group-hover:text-white">${patientName}</p>
+                                <p class="text-[10px] text-emerald-400 mt-1">ID: ${visit.patient_id}</p>
+                            </div>
+                        `;
+                    });
+                }
+            } catch (error) { console.error(error); }
+        }
+
+        // --- ACTIVE DISPENSARY LOGIC ---
+        function loadPrescription(visitId) {
+            const visit = queueDataCache[visitId];
+            if(!visit) return;
+
+            currentVisitId = visit.id;
+            // DEEP COPY so if we change days, it doesn't mutate the original cache until sent
+            currentPrescriptions = JSON.parse(JSON.stringify(visit.prescriptions)); 
+
+            document.getElementById('displayFullName').textContent = visit.patients.full_name;
+            document.getElementById('displayAge').textContent = visit.patients.age || '--';
+            document.getElementById('displayId').textContent = visit.patient_id;
+
+            renderEditableRx();
+            document.getElementById('viewActive').classList.remove('opacity-30', 'pointer-events-none');
+        }
+
+        function renderEditableRx() {
+            const tbody = document.getElementById('rxBody');
+            tbody.innerHTML = '';
+            let totalBill = 0;
+
+            currentPrescriptions.forEach((rx, index) => {
+                // Find price from inventory
+                const match = liveInventory.find(item => item.med_name.toLowerCase().includes(rx.med.toLowerCase().substring(0, 4)));
+                const unitPrice = match ? match.unit_price : 0;
+                
+                // Assuming 2 pills a day for math (Adjust based on your business logic)
+                const days = parseInt(rx.days || 0);
+                const subtotal = (days * 2) * unitPrice; 
+                totalBill += subtotal;
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-gray-50 border-b border-gray-50 transition">
+                        <td class="px-6 py-4 font-bold text-gray-800 text-base">${rx.med} <br><span class="text-xs font-normal text-gray-500">${rx.routine}</span></td>
+                        <td class="px-6 py-4 text-gray-600">
+                            <input type="number" value="${days}" min="0" onchange="updateRxDays(${index}, this.value)" class="w-20 border border-gray-300 rounded p-1 text-center font-bold outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"> Days
+                        </td>
+                        <td class="px-6 py-4 text-gray-500">₹ ${unitPrice} <span class="text-[10px]">/ pill</span></td>
+                        <td class="px-6 py-4 text-right font-bold text-emerald-700 text-lg">₹ ${subtotal.toLocaleString()}</td>
+                    </tr>
+                `;
+            });
+            
+            document.getElementById('liveTotalBill').textContent = totalBill.toLocaleString('en-IN');
+            lucide.createIcons();
+        }
+
+        function updateRxDays(index, newValue) {
+            // Update array and re-render the math
+            currentPrescriptions[index].days = newValue;
+            renderEditableRx();
+        }
+
+        async function dispenseMeds() {
+            if (!currentVisitId) return;
+            try {
+                const response = await fetch('/api/dispense_meds', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        visit_id: currentVisitId, 
+                        prescriptions: currentPrescriptions // Send the edited array!
+                    })
+                });
+                
+                if(response.ok) {
+                    alert("Medications Dispensed! Bill and Inventory automatically updated.");
+                    document.getElementById('viewActive').classList.add('opacity-30', 'pointer-events-none');
+                    currentVisitId = null;
+                    currentPrescriptions = [];
+                    fetchPharmacyQueue(); 
+                } else { 
+                    alert("Failed to dispense medications."); 
+                }
+            } catch (e) { alert("Error connecting to server."); }
+        }
+
+        // --- ANALYTICS LOGIC ---
+        async function fetchHistoryAndAnalytics() {
+            try {
+                const response = await fetch('/api/pharmacy_history');
+                const result = await response.json();
+                
+                if(response.ok) {
+                    const tbody = document.getElementById('historyTableBody');
+                    tbody.innerHTML = '';
+                    
+                    let totalRev = 0;
+                    document.getElementById('statTotalOrders').textContent = result.data.length;
+
+                    result.data.forEach(visit => {
+                        let d = new Date(visit.created_at).toLocaleDateString();
+                        let medsList = visit.prescriptions.map(p => `<span class="bg-gray-100 px-2 py-1 rounded text-xs border border-gray-200">${p.med} (${p.days}d)</span>`).join(' ');
+                        
+                        // Parse bill safely
+                        let bill = parseFloat(visit.pharmacy_bill) || 0;
+                        totalRev += bill;
+
+                        tbody.innerHTML += `
+                            <tr class="hover:bg-gray-50 border-b border-gray-50">
+                                <td class="px-6 py-4 text-xs text-gray-500">${d}</td>
+                                <td class="px-6 py-4 font-bold text-gray-800">${visit.patients.full_name}</td>
+                                <td class="px-6 py-4 flex flex-wrap gap-2">${medsList}</td>
+                                <td class="px-6 py-4 text-right font-mono font-bold text-emerald-700">₹ ${bill.toLocaleString()}</td>
+                            </tr>
+                        `;
+                    });
+
+                    document.getElementById('statRevenue').textContent = totalRev.toLocaleString('en-IN', {minimumFractionDigits: 2});
+                }
+            } catch (e) { console.error("Error loading history"); }
+        }
+
+        // Init App
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchPharmacyQueue();
+        });
+        // Background refresh only for queue tab
+        setInterval(() => {
+            if(!document.getElementById('viewActive').classList.contains('hidden')) {
+                fetchPharmacyQueue();
+            }
+        }, 15000); 
+
+    </script>
+</body>
+</html>

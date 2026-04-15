@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Portal - HEOR</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-gray-100 font-sans flex h-screen overflow-hidden">
+
+    <aside class="w-64 bg-slate-900 text-white flex flex-col z-20">
+        <div class="h-16 flex items-center px-6 border-b border-slate-700 bg-slate-950">
+            <h1 class="text-xl font-bold tracking-wider text-blue-400">HEOR <span class="text-white">Clinical</span></h1>
+        </div>
+        <div class="p-4 border-b border-slate-800 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center font-bold">DR</div>
+            <div>
+                <p class="text-sm font-medium">Attending Physician</p>
+                <p class="text-xs text-slate-400">Internal Medicine</p>
+            </div>
+        </div>
+        <nav class="px-4 py-4 space-y-2 border-b border-slate-800">
+            <a href="#" class="flex items-center gap-3 px-3 py-2 rounded-lg bg-blue-600 text-white shadow-sm">
+                <i data-lucide="stethoscope" class="w-5 h-5"></i> Active Workspace
+            </a>
+        </nav>
+
+        <div class="p-4 border-b border-slate-800">
+            <label class="text-xs text-slate-400 font-medium mb-1 block">Active View Filter</label>
+            <select id="docDeptFilter" onchange="fetchDoctorQueue()" class="w-full bg-slate-800 border border-slate-700 rounded text-sm p-1.5 focus:outline-none">
+                <option value="all" selected>All Departments</option>
+                <option value="general">General Medicine</option>
+                <option value="cardiology">Cardiology</option>
+                <option value="orthopedics">Orthopedics</option>
+            </select>
+        </div>
+
+        <div class="flex-1 overflow-y-auto px-4 py-4">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Waiting Queue</h3>
+                <span id="queueCount" class="bg-slate-700 text-slate-300 text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
+            </div>
+            <div id="doctorQueue" class="space-y-2">
+                <p class="text-xs text-slate-500 italic">Loading queue...</p>
+            </div>
+        </div>
+    </aside>
+
+    <main class="flex-1 overflow-y-auto bg-gray-50 p-6">
+        
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 mb-6 flex items-center justify-between max-w-7xl mx-auto">
+            <div class="flex items-center gap-4 w-2/3">
+                <i data-lucide="search" class="text-gray-400"></i>
+                <input type="text" id="lookupPatientId" placeholder="Scan or Enter Patient ID (e.g. PT-A8F3K9)..." class="w-full bg-transparent border-none focus:ring-0 text-lg outline-none uppercase">
+            </div>
+            <button onclick="fetchPatientDetails()" class="bg-slate-800 hover:bg-slate-900 text-white px-6 py-2 rounded-md font-medium shadow flex items-center gap-2 transition">
+                Load Patient File
+            </button>
+        </div>
+
+        <div id="clinicalWorkspace" class="opacity-30 pointer-events-none transition-opacity duration-300 max-w-7xl mx-auto space-y-6">
+            
+            <div class="bg-blue-50 border border-blue-200 p-4 rounded-xl flex justify-between items-center shadow-sm">
+                <div>
+                    <h2 id="displayFullName" class="text-2xl font-bold text-blue-900">Select a Patient from Queue</h2>
+                    <p class="text-blue-700 text-sm mt-1">Age: <span id="displayAge">--</span> | ID: <span id="displayId">--</span> | Contact: <span id="displayPhone">--</span></p>
+                </div>
+                <div class="flex gap-2">
+                    <span class="bg-red-100 text-red-800 text-xs font-bold px-3 py-1 rounded-full uppercase border border-red-200">Allergy: Penicillin</span>
+                    <span class="bg-blue-200 text-blue-800 text-xs font-bold px-3 py-1 rounded-full uppercase">ID Verified</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-6">
+                
+                <div class="col-span-2 space-y-6">
+                    
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
+                        <h3 class="text-sm font-bold text-gray-700 uppercase tracking-wide border-b pb-2 mb-4">Patient Vitals & Triage Info</h3>
+                        <div class="grid grid-cols-4 gap-4 mb-4">
+                            <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                                <label class="block text-xs font-medium text-gray-500 mb-1">Blood Pressure</label>
+                                <p class="text-lg font-semibold text-gray-800"><span id="docBp">--</span> <span class="text-xs font-normal text-gray-400">mmHg</span></p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                                <label class="block text-xs font-medium text-gray-500 mb-1">Heart Rate</label>
+                                <p class="text-lg font-semibold text-gray-800"><span id="docHr">--</span> <span class="text-xs font-normal text-gray-400">bpm</span></p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                                <label class="block text-xs font-medium text-gray-500 mb-1">Temperature</label>
+                                <p class="text-lg font-semibold text-gray-800"><span id="docTemp">--</span> <span class="text-xs font-normal text-gray-400">°F</span></p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                                <label class="block text-xs font-medium text-gray-500 mb-1">SpO2</label>
+                                <p class="text-lg font-semibold text-gray-800"><span id="docSpo2">--</span> <span class="text-xs font-normal text-gray-400">%</span></p>
+                            </div>
+                        </div>
+                        <div class="bg-teal-50 p-3 rounded border border-teal-100">
+                            <p class="text-xs font-bold text-teal-800 uppercase mb-1"><i data-lucide="sparkles" class="inline w-3 h-3"></i> AI Triage Note</p>
+                            <p id="docAiSummary" class="text-sm text-teal-900 italic">--</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
+                        <h3 class="text-sm font-bold text-gray-700 uppercase tracking-wide border-b pb-2 mb-4">Physician Notes & Diagnosis</h3>
+                        <textarea id="doctorNotes" rows="4" class="w-full rounded-md border-gray-300 shadow-sm p-3 border focus:border-blue-500 outline-none" placeholder="Enter objective observations, physical exam results, and diagnosis here..."></textarea>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200 border-l-4 border-l-blue-500">
+                        <div class="flex justify-between border-b pb-2 mb-4">
+                            <h3 class="text-sm font-bold text-gray-700 uppercase tracking-wide">Prescription & Plan</h3>
+                            <button type="button" onclick="addMedRow()" class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded hover:bg-blue-200">+ Add Medicine</button>
+                        </div>
+                        
+                        <table class="w-full text-sm text-left mb-4" id="rxTable">
+                            <thead class="text-xs text-gray-500 uppercase bg-gray-50">
+                                <tr>
+                                    <th class="px-3 py-2 rounded-tl">Medicine / Drug</th>
+                                    <th class="px-3 py-2 w-24">Days</th>
+                                    <th class="px-3 py-2 rounded-tr w-48">Routine</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rxBody">
+                                </tbody>
+                        </table>
+                        
+                        <div class="mt-4 p-4 bg-gray-50 border border-gray-200 rounded-lg flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-bold text-gray-800">Recommend Inpatient Admission</p>
+                                <p class="text-xs text-gray-500">Flag this patient for ward/bed allocation at the reception desk.</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="recommendAdmission" class="sr-only peer">
+                                <div class="w-11 h-6 bg-gray-300 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                            </label>
+                        </div>
+
+                        <div class="mt-6 flex justify-end gap-3 pt-4 border-t">
+                            <button onclick="markVisitDone()" class="bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded shadow text-sm font-bold flex items-center gap-2 transition">
+                                <i data-lucide="check-circle" class="w-5 h-5"></i> Complete Consultation & Check Out
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="space-y-6">
+                    
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200 h-80 overflow-y-auto">
+                        <h3 class="text-sm font-bold text-gray-700 uppercase tracking-wide border-b pb-2 mb-4 flex justify-between">
+                            Patient History <span id="histCount" class="text-xs bg-gray-100 text-gray-600 px-2 rounded-full">0</span>
+                        </h3>
+                        <div id="historyTimeline" class="space-y-4">
+                            </div>
+                    </div>
+
+                    <div class="bg-indigo-50 p-5 rounded-xl shadow-sm border border-indigo-200">
+                        <h3 class="text-sm font-bold text-indigo-900 uppercase tracking-wide border-b border-indigo-200 pb-2 mb-4 flex items-center gap-2">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-indigo-500"></i> AI Discharge Risk
+                        </h3>
+                        
+                        <div class="space-y-3 mb-4">
+                            <div>
+                                <label class="block text-xs font-medium text-indigo-800">Age</label>
+                                <input type="number" id="predAge" class="w-full rounded p-1 border border-indigo-200 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-indigo-800">Days in Hospital</label>
+                                <input type="number" id="predDays" value="1" class="w-full rounded p-1 border border-indigo-200 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                            </div>
+                        </div>
+
+                        <button onclick="runAIPrediction()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2 rounded transition flex justify-center items-center gap-2">
+                            Run Assessment
+                        </button>
+
+                        <div id="aiResultArea" class="mt-4 p-3 bg-white rounded-lg hidden border border-indigo-100">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-xs font-bold text-gray-500 uppercase">Risk Level</span>
+                                <span id="riskTierBadge" class="px-2 py-0.5 rounded text-xs font-bold">--</span>
+                            </div>
+                            <p id="riskPercentage" class="text-3xl font-black text-gray-800 mb-2">0%</p>
+                            <p id="aiRecommendation" class="text-xs text-gray-700 border-t pt-2">--</p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        let currentVisitId = null; // Track the active visit for checkout
+
+        // 1. Fetch Dynamic Filtered Queue
+        async function fetchDoctorQueue() {
+            const dept = document.getElementById('docDeptFilter').value;
+            try {
+                const response = await fetch(`/api/get_queue?dept=${dept}`);
+                const result = await response.json();
+                
+                if(response.ok && result.status === 'success') {
+                    const queueContainer = document.getElementById('doctorQueue');
+                    document.getElementById('queueCount').textContent = result.data.length;
+                    queueContainer.innerHTML = '';
+                    
+                    if (result.data.length === 0) {
+                        queueContainer.innerHTML = '<p class="text-xs text-slate-500 italic">No patients waiting in this view.</p>';
+                        return;
+                    }
+
+                    result.data.forEach(visit => {
+                        const patientName = visit.patients ? visit.patients.full_name : "Unknown Patient";
+                        queueContainer.innerHTML += `
+                            <div onclick="fetchPatientDetails('${visit.patient_id}', '${visit.id}')" class="p-3 mb-2 rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer border border-slate-700 hover:border-blue-500 transition group">
+                                <p class="text-sm font-medium text-slate-100 group-hover:text-white">${patientName}</p>
+                                <p class="text-[10px] text-slate-400 mt-1">ID: ${visit.patient_id}</p>
+                            </div>
+                        `;
+                    });
+                }
+            } catch (error) {
+                console.error("Failed to load doctor queue.", error);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchDoctorQueue();
+            addMedRow(); 
+        });
+        setInterval(fetchDoctorQueue, 15000);
+
+        // 2. Load Patient Workspace
+        async function fetchPatientDetails(idOverride = null, visitIdOverride = null) {
+            const inputField = document.getElementById('lookupPatientId');
+            const patientId = (idOverride || inputField.value).trim().toUpperCase();
+            
+            if(!patientId) return alert("Please scan or enter a Patient ID.");
+
+            if(idOverride) inputField.value = patientId;
+            const workspace = document.getElementById('clinicalWorkspace');
+            
+            try {
+                const response = await fetch(`/api/get_patient/${patientId}`);
+                const result = await response.json();
+
+                if(response.ok) {
+                    // If no override is provided (e.g. manually typed ID), try to use the most recent visit
+                    currentVisitId = visitIdOverride || (result.visit ? result.visit.id : null);
+
+                    document.getElementById('displayFullName').textContent = result.data.full_name;
+                    document.getElementById('displayAge').textContent = result.data.age || '--';
+                    document.getElementById('displayId').textContent = patientId;
+                    document.getElementById('displayPhone').textContent = result.data.phone || '--';
+                    
+                    document.getElementById('docBp').textContent = result.visit.blood_pressure || '--';
+                    document.getElementById('docHr').textContent = result.visit.heart_rate || '--';
+                    document.getElementById('docTemp').textContent = result.visit.temperature || '--';
+                    document.getElementById('docSpo2').textContent = result.visit.spo2 || '--';
+                    document.getElementById('docAiSummary').textContent = result.visit.ai_summary || 'No AI triage note available.';
+                    
+                    document.getElementById('predAge').value = result.data.age || '';
+
+                    renderHistory(result.history);
+
+                    workspace.classList.remove('opacity-30', 'pointer-events-none');
+                } else {
+                    alert("Patient File Not Found.");
+                    workspace.classList.add('opacity-30', 'pointer-events-none');
+                }
+            } catch (error) {
+                alert("Error connecting to database.");
+            }
+        }
+
+        // Parse and render the real history array correctly
+        function renderHistory(historyArray) {
+            const container = document.getElementById('historyTimeline');
+            container.innerHTML = '';
+
+            if (!historyArray || historyArray.length === 0) {
+                document.getElementById('histCount').textContent = "0";
+                container.innerHTML = '<p class="text-xs text-gray-500 italic">No previous visits on record.</p>';
+                return;
+            }
+
+            let historyCount = 0;
+            let historyHTML = '';
+
+            // Loop through ALL visits, but skip the one the doctor is actively looking at right now
+            for (let i = 0; i < historyArray.length; i++) {
+                let v = historyArray[i];
+                
+                // If this visit ID matches the active consultation, skip it so it doesn't show in "Past" history
+                if (v.id === currentVisitId) continue; 
+
+                historyCount++;
+                let d = new Date(v.created_at).toLocaleDateString();
+                
+                let rxText = "";
+                if (v.prescriptions && v.prescriptions.length > 0) {
+                    rxText = `<p class="text-[10px] text-blue-600 mt-1 font-semibold">Rx: ${v.prescriptions[0].med}...</p>`;
+                }
+
+                historyHTML += `
+                    <div class="border-l-2 border-gray-300 pl-3">
+                        <p class="text-xs text-gray-400 font-bold">${d}</p>
+                        <p class="text-sm font-medium text-gray-800">${v.doctor_specialty_requested ? v.doctor_specialty_requested.toUpperCase() : 'GENERAL'}</p>
+                        <p class="text-xs text-gray-600 italic">"${v.raw_symptoms || 'No symptoms recorded'}"</p>
+                        ${rxText}
+                    </div>
+                `;
+            }
+
+            document.getElementById('histCount').textContent = historyCount;
+            
+            if (historyCount === 0) {
+                container.innerHTML = '<p class="text-xs text-gray-500 italic">No previous visits on record.</p>';
+            } else {
+                container.innerHTML = historyHTML;
+            }
+        }
+
+        // 3. Add Prescription Row dynamically
+        function addMedRow() {
+            const tbody = document.getElementById('rxBody');
+            const row = document.createElement('tr');
+            row.className = "border-b border-gray-100";
+            row.innerHTML = `
+                <td class="px-2 py-2"><input type="text" class="rx-med w-full border border-gray-300 rounded p-1 text-sm outline-none focus:border-blue-500" placeholder="e.g. Amoxicillin 500mg"></td>
+                <td class="px-2 py-2"><input type="number" class="rx-days w-full border border-gray-300 rounded p-1 text-sm outline-none focus:border-blue-500" value="5"></td>
+                <td class="px-2 py-2">
+                    <select class="rx-routine w-full border border-gray-300 rounded p-1 text-sm outline-none focus:border-blue-500 bg-white">
+                        <option value="Once Daily (OD)">OD - Once Daily</option>
+                        <option value="Twice Daily (BID)">BID - Twice Daily</option>
+                        <option value="Thrice Daily (TID)">TID - Thrice Daily</option>
+                        <option value="As Needed (PRN)">PRN - As Needed</option>
+                    </select>
+                </td>
+            `;
+            tbody.appendChild(row);
+        }
+
+        // 4. Mark Visit Complete (And COMPLETELY clear Workspace)
+        async function markVisitDone() {
+            if (!currentVisitId) return alert("No active visit selected.");
+
+            let prescriptions = [];
+            const rows = document.getElementById('rxBody').children;
+            for (let r of rows) {
+                let med = r.querySelector('.rx-med').value.trim();
+                let days = r.querySelector('.rx-days').value;
+                let routine = r.querySelector('.rx-routine').value;
+                if (med) prescriptions.push({med, days, routine});
+            }
+
+            // Capture the state of the Admission Recommendation toggle
+            const recommendAdmission = document.getElementById('recommendAdmission').checked;
+
+            const payload = { 
+                visit_id: currentVisitId, 
+                prescriptions: prescriptions,
+                recommend_admission: recommendAdmission // Send flag to backend
+            };
+
+            try {
+                const response = await fetch('/api/complete_visit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if(response.ok) {
+                    if (recommendAdmission) {
+                        alert("Consultation Complete. Patient sent to Reception for Bed Allocation.");
+                    } else {
+                        alert("Consultation Complete. Patient checked out and sent to Pharmacy/Billing.");
+                    }
+                    
+                    // --- COMPLETELY CLEAR WORKSPACE TO PREVENT BLEED-OVER ---
+                    document.getElementById('clinicalWorkspace').classList.add('opacity-30', 'pointer-events-none');
+                    document.getElementById('lookupPatientId').value = '';
+                    document.getElementById('displayFullName').textContent = "Select a Patient from Queue";
+                    document.getElementById('displayAge').textContent = "--";
+                    document.getElementById('displayId').textContent = "--";
+                    document.getElementById('displayPhone').textContent = "--";
+                    
+                    // Clear Vitals & AI Note
+                    document.getElementById('docBp').textContent = "--";
+                    document.getElementById('docHr').textContent = "--";
+                    document.getElementById('docTemp').textContent = "--";
+                    document.getElementById('docSpo2').textContent = "--";
+                    document.getElementById('docAiSummary').textContent = "--";
+                    document.getElementById('doctorNotes').value = "";
+                    document.getElementById('recommendAdmission').checked = false; // Reset Toggle
+                    
+                    // Clear Risk Predictor
+                    document.getElementById('predAge').value = "";
+                    document.getElementById('aiResultArea').classList.add('hidden');
+                    
+                    // Clear History Timeline
+                    document.getElementById('historyTimeline').innerHTML = "";
+                    document.getElementById('histCount').textContent = "0";
+
+                    // Clear Prescriptions Table
+                    document.getElementById('rxBody').innerHTML = '';
+                    currentVisitId = null;
+                    addMedRow(); 
+                    
+                    fetchDoctorQueue(); // Refresh queue immediately
+                } else {
+                    alert("Failed to checkout patient.");
+                }
+            } catch (e) { alert("Error communicating with server."); }
+        }
+
+        // 5. Gemini ML Predictor
+        async function runAIPrediction() {
+            const btn = event.currentTarget;
+            
+            const payload = {
+                age: document.getElementById('predAge').value,
+                days_in_hospital: document.getElementById('predDays').value,
+                num_previous_visits: document.getElementById('histCount').textContent,
+                severity_score: 5 // Default assumption for the UI form
+            };
+
+            if(!payload.age || !payload.days_in_hospital) {
+                return alert("Please fill out the Age and Days in Hospital metrics.");
+            }
+
+            btn.innerHTML = `Analyzing Data...`;
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('/api/predict_readmission', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+
+                if(response.ok) {
+                    const resultArea = document.getElementById('aiResultArea');
+                    const badge = document.getElementById('riskTierBadge');
+                    
+                    document.getElementById('riskPercentage').textContent = `${result.readmission_risk_percentage}%`;
+                    document.getElementById('aiRecommendation').textContent = result.recommendation;
+                    badge.textContent = result.risk_tier;
+
+                    resultArea.className = "mt-4 p-3 bg-white rounded-lg block border-l-4"; 
+                    if(result.risk_tier === "High Risk") {
+                        resultArea.classList.add("border-red-500");
+                        badge.className = "px-2 py-0.5 rounded text-[10px] uppercase font-bold bg-red-100 text-red-700";
+                    } else if(result.risk_tier === "Moderate Risk") {
+                        resultArea.classList.add("border-yellow-500");
+                        badge.className = "px-2 py-0.5 rounded text-[10px] uppercase font-bold bg-yellow-100 text-yellow-700";
+                    } else {
+                        resultArea.classList.add("border-green-500");
+                        badge.className = "px-2 py-0.5 rounded text-[10px] uppercase font-bold bg-green-100 text-green-700";
+                    }
+
+                    resultArea.classList.remove('hidden');
+                } else {
+                    alert("AI Engine Error: " + result.message);
+                }
+            } catch (error) {
+                alert("Network error connecting to AI.");
+            } finally {
+                btn.innerHTML = `Run Assessment`;
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
